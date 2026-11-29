@@ -516,5 +516,18 @@
       "casino free spins without deposit",
       "free spins bonus"
     ]
+  },
+  {
+    "date": "2026-11-29",
+    "action": "refresh",
+    "file": "content/55-guides-fake-casino-sites.html",
+    "reason": "also cover these searches: stake luck com; stake.eu",
+    "outcome": "published",
+    "score": 9,
+    "attempts": 1,
+    "queries": [
+      "stake luck com",
+      "stake.eu"
+    ]
   }
 ]
