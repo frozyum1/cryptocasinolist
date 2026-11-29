@@ -529,5 +529,31 @@
       "stake luck com",
       "stake.eu"
     ]
+  },
+  {
+    "date": "2026-11-29",
+    "action": "refresh",
+    "file": "content/16-lumenbet-bonus.html",
+    "reason": "thin content: 460 words",
+    "outcome": "published",
+    "score": 9,
+    "attempts": 2
+  },
+  {
+    "date": "2026-11-29",
+    "action": "factcheck",
+    "casino": "stake",
+    "file": "data/casinos.json",
+    "outcome": "verified",
+    "changed": [
+      {
+        "field": "prediction_markets",
+        "source": "https://stake.com/blog/novelty-prediction-market-betting-guide",
+        "quote": "It's easy to get started with betting on prediction markets at Stake. All you need to do is select Specials from the list of sports markets we offer."
+      }
+    ],
+    "findings": [
+      "could not confirm on the casino's own site: bonus_summary"
+    ]
   }
 ]
