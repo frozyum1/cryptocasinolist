@@ -124,6 +124,21 @@ def main():
             if link not in known and link not in static_files and not link.rstrip("/") + "/" in known:
                 errors.append(f"{where}: broken internal link {link}")
 
+    # A page nothing links to is found only through the sitemap, which is the weakest signal a
+    # crawler gets. /compare/ sat like that for two weeks: generated, listed, linked from nowhere.
+    inbound = {}
+    for p in pages:
+        for link in p["links"]:
+            target = link.rstrip("/") + "/" if link != "/" else "/"
+            if target != ("/" + p["slug"] + "/" if p["slug"] else "/"):
+                inbound[target] = inbound.get(target, 0) + 1
+    for link in manifest.get("nav", []):
+        inbound[link.rstrip("/") + "/" if link != "/" else "/"] = 1 + inbound.get(link, 0)
+    for p in pages:
+        url = "/" + p["slug"] + "/" if p["slug"] else "/"
+        if p["indexable"] and p["type"] != "redirect" and not inbound.get(url):
+            errors.append(f"{p['file']}: no page links to {url} (orphan); link it from the menu, a hub or a related page")
+
     today = datetime.date.today()
     for c in data["casinos"]:
         v = c.get("verified_at")

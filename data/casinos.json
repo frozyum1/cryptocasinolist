@@ -1,5 +1,5 @@
 {
-  "_readme": "Single source of truth for every casino fact the site prints. Text values may be a string or {\"en\":..,\"ru\":..,\"pt\":..,\"es\":..}. verified_at = the day a human last checked the facts on the casino itself; the build warns when it is older than 60 days. test_log entries are rendered on reviews and comparison pages: only add tests that really happened. bonus.source = 'lumenbet-api' means the build refreshes it from the live Lumenbet API (falls back to these values when the API is unreachable, e.g. from geo-blocked CI runners).",
+  "_readme": "Single source of truth for every casino fact the site prints. Text values may be a string or {\"en\":..,\"ru\":..,\"pt\":..,\"es\":..}. verified_at = the day the facts were last checked against the casino's own pages, by a person or by the monthly automated check (seo/factcheck.py), which only accepts a quoted page on the casino's own domain and writes verified_by and unconfirmed (fields it could not find there); the build warns when it is older than 60 days. test_log entries are rendered on reviews and comparison pages: only add tests that really happened. bonus.source = 'lumenbet-api' means the build refreshes it from the live Lumenbet API (falls back to these values when the API is unreachable, e.g. from geo-blocked CI runners).",
   "casinos": [
     {
       "id": "lumenbet",
