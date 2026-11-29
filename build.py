@@ -534,7 +534,8 @@ def main():
             "slug": slug, "url": url_of(slug), "file": meta["_file"], "lang": lang, "title": title, "description": desc,
             "lastmod": lastmod, "published": published, "words": len(text.split()), "cluster": meta.get("cluster"), "type": meta.get("type", "page"),
             "indexable": slug != "404" and meta.get("noindex") != "true",
-            "links": sorted(set(re.findall(r'href="(/[^"#?]*)', body))), "unexpanded": re.findall(r"\{\{[A-Z]+[^}]*\}\}", body),
+            "links": sorted({l[len(SITE):] or "/" if l.startswith(SITE) else l
+                             for l in re.findall(r'href="((?:%s)?/[^"#?]*)' % re.escape(SITE), body)}), "unexpanded": re.findall(r"\{\{[A-Z]+[^}]*\}\}", body),
         })
 
     shutil.copytree(os.path.join(ROOT, "static"), DIST, dirs_exist_ok=True)
@@ -549,7 +550,8 @@ def main():
     with open(os.path.join(DIST, "robots.txt"), "w") as f:
         f.write(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n")
     with open(os.path.join(ROOT, "build-manifest.json"), "w", encoding="utf-8") as f:
-        json.dump({"built": TODAY.isoformat(), "lumenbet_bonus": BONUS_STATUS, "pages": manifest}, f, ensure_ascii=False, indent=1)
+        json.dump({"built": TODAY.isoformat(), "lumenbet_bonus": BONUS_STATUS,
+                   "nav": sorted(set(re.findall(r'href="(/[^"#?]*)"', layout))), "pages": manifest}, f, ensure_ascii=False, indent=1)
     print(f"built {sum(p['indexable'] for p in manifest)} indexable pages -> dist/ (Lumenbet bonus: {BONUS_STATUS})")
 
 

@@ -1,0 +1,20 @@
+name: Tests
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Unit tests
+        run: python3 seo/test_seo.py
+      - name: Verifier and calculator match the casino's formulas
+        run: node seo/test_pf.js
+      - run: python3 build.py
+      - name: Quality gate
+        run: python3 seo/check.py

@@ -121,7 +121,11 @@ def summarise_index(results):
     for _, state, _ in results:
         states[state] = states.get(state, 0) + 1
     return {"checked": len(results), "indexed": len(indexed), "states": states,
-            "not_indexed": sorted(p for p, _, verdict in results if verdict != "PASS")[:60]}
+            "not_indexed": sorted(p for p, _, verdict in results if verdict != "PASS")[:60],
+            # Crawled and declined is a verdict on the page itself, so the autopilot rewrites
+            # those. "Discovered" or "unknown" pages were never read: rewriting them is wasted.
+            "crawled_not_indexed": sorted(p for p, state, verdict in results
+                                          if verdict != "PASS" and state.lower().startswith("crawled"))[:60]}
 
 
 def gsc_index(session, urls):

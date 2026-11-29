@@ -740,7 +740,7 @@
       "lang": "pt",
       "tier": "mid",
       "slug": "pt/guias/como-funciona-o-crash",
-      "status": "planned",
+      "status": "skip",
       "priority": 40,
       "impressions": 125,
       "related": [
@@ -748,7 +748,8 @@
         "crash coupons"
       ],
       "intent": "game_guide",
-      "found": "2026-11-16"
+      "found": "2026-11-16",
+      "note": "duplicate of /pt/guides/como-funciona-o-crash/ (same topic, different slug); cleaned 2026-11-30"
     },
     {
       "q": "usdc vs usdt",
@@ -822,12 +823,13 @@
       "lang": "en",
       "tier": "mid",
       "slug": "compare/usdt-vs-usdc",
-      "status": "planned",
+      "status": "skip",
       "priority": 40,
       "impressions": 26,
       "related": [],
       "intent": "play",
-      "found": "2026-11-23"
+      "found": "2026-11-23",
+      "note": "duplicate of /compare/usdc-vs-usdt/ (same topic, different slug); cleaned 2026-11-30"
     },
     {
       "q": "cassino tigrinho",
@@ -846,7 +848,7 @@
       "lang": "en",
       "tier": "mid",
       "slug": "crypto-slots",
-      "status": "planned",
+      "status": "skip",
       "priority": 40,
       "impressions": 8,
       "related": [
@@ -854,7 +856,8 @@
         "bitcoin slots"
       ],
       "intent": "choose_casino",
-      "found": "2026-11-23"
+      "found": "2026-11-23",
+      "note": "duplicate of /guides/crypto-slots/ (same topic, different slug); cleaned 2026-11-30"
     },
     {
       "q": "cassino saque rapido dinheiro",

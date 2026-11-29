@@ -10,7 +10,20 @@ Each run:
      that still fails is thrown away and its findings are kept, so the next try starts from them;
      nothing waits for a person. A topic that fails on two days, or is rejected, is marked 'skip'.
   5. Once a week, measure the results (seo/metrics.py): clicks, impressions, indexed pages.
-  6. (Mondays) open a weekly report issue: results first, then activity and what needs attention.
+  6. (Mondays) write the weekly report into ONE open issue: results first, then activity.
+  7. Re-check one competitor's facts against its own site when they are a month old (seo/factcheck.py).
+
+The autopilot paces itself on what Google has actually taken in (plan()). While fewer than
+30% of the pages are indexed it writes no new pages: adding to a site Google is not reading
+only deepens the backlog. Between 30% and 60% it writes long-tail pages only. Rewrites follow
+evidence, never keyword volume: a page Search Console shows on page 2-3, a page Google crawled
+and declined, or a thin page. Until 2026-11-30 rewrites also chased Bing's related-keyword
+volume, which bent pages towards searches they could not answer ("stake poker", "fair payout
+casinos canada") while 55 of 56 pages were not indexed at all.
+
+A step that crashes is recorded and the run carries on. If the final quality gate fails, the
+day's pages are taken back out, the topic is charged a failure, and the log is still pushed, so
+one bad draft can never stop the pipeline for days (20-22 November: three runs lost that way).
 
 Discovery also runs when fewer than a week of planned topics is left, so the queue cannot run dry
 between Mondays.
@@ -46,6 +59,10 @@ REFRESH_COOLDOWN_DAYS = 45    # after a published refresh
 REFRESH_RETRY_DAYS = 7        # after a failed one
 REFRESH_MAX_FAILS = 3         # failed tries inside the cooldown window before the page is left alone
 MIN_QUEUE = 7                 # planned topics; fewer than this triggers discovery on any day
+INDEX_GATE_NEW = 0.30         # share of pages Google must have indexed before new ones are written
+INDEX_GATE_HEAD = 0.60        # below this, long-tail topics only
+LONG_TAIL_CAP = 500           # monthly impressions counted per topic while long-tail only
+REPORT_TITLE = "SEO autopilot weekly report"
 DISCOVERY_MIN_GAP_DAYS = 3
 NEVER_REFRESH = {"privacy", "404", "responsible-gambling", "about"}
 TODAY = datetime.date.today().isoformat()
@@ -145,12 +162,13 @@ def discard(path, existed):
 
 # ── Steps ────────────────────────────────────────────────────────────────────
 
-def step_new(log):
+def step_new(log, todo=None):
+    todo = todo or plan(None)
     keywords = jload("data/keywords.json", {"keywords": []})
     done = 0
-    while done < NEW_PER_RUN:
+    while done < todo["new"]:
         pages = draft.existing_pages()
-        row = draft.pick(keywords, pages)
+        row = draft.pick(keywords, pages, head=todo["head"], cap=todo["cap"])
         if not row:
             print("new: nothing planned")
             return
@@ -207,8 +225,45 @@ def reason_queries(entry):
     return [q.strip().lower() for q in reason.split(": ", 1)[-1].split(";") if q.strip()]
 
 
-def refresh_candidates(log, opps, thin_warnings, slug_of, today):
+CRAWLED_REASON = ("Google crawled this page and chose not to index it. Make it clearly more useful and more "
+                  "specific than a generic page on the topic: answer the title's question first, add the detail "
+                  "and worked examples a searcher needs, and cut filler and anything the data cannot support")
+
+
+def site_state(history):
+    """How far Google has taken the site in, from the newest snapshot that measured it (or None)."""
+    for snap in reversed(history or []):
+        idx = snap.get("index") or {}
+        if idx.get("checked"):
+            return {"date": snap["date"], "indexed": idx["indexed"], "checked": idx["checked"],
+                    "share": idx["indexed"] / idx["checked"], "clicks": (snap.get("google") or {}).get("clicks", 0),
+                    "crawled_not_indexed": idx.get("crawled_not_indexed", [])}
+    return None
+
+
+def plan(state, new_per_run=None):
+    """What a run may write, given what Google has indexed: {"new", "head", "cap", "why"}."""
+    new_per_run = NEW_PER_RUN if new_per_run is None else new_per_run
+    if state is None:
+        return {"new": new_per_run, "head": True, "cap": None,
+                "why": "Indexing has not been measured (no Search Console access), so pages are written at the configured rate."}
+    got = "%d of %d pages indexed on %s" % (state["indexed"], state["checked"], state["date"])
+    if state["share"] < INDEX_GATE_NEW:
+        return {"new": 0, "head": False, "cap": LONG_TAIL_CAP,
+                "why": "No new pages: %s, below the %d%% needed. Writing resumes by itself once Google "
+                       "has indexed that share." % (got, INDEX_GATE_NEW * 100)}
+    if state["share"] < INDEX_GATE_HEAD:
+        return {"new": new_per_run, "head": False, "cap": LONG_TAIL_CAP,
+                "why": "Long-tail pages only: %s. Head terms wait for %d%%." % (got, INDEX_GATE_HEAD * 100)}
+    return {"new": new_per_run, "head": True, "cap": None, "why": "All topics open: %s." % got}
+
+
+def refresh_candidates(log, opps, thin_warnings, slug_of, today, crawled=()):
     """[(file, reason, queries)] in the order to try them.
+
+    Sources, strongest evidence first: Search Console rankings on page 2-3, pages Google crawled
+    and declined (crawled: their content files), then thin pages. Targets built from keyword
+    volume alone ("also cover these searches") are ignored; see the module docstring.
 
     A page is left alone for 45 days after a published refresh. A failed try (discarded, held
     back, or an unmerged pull request) only blocks it for a week, up to three failures: until
@@ -235,10 +290,17 @@ def refresh_candidates(log, opps, thin_warnings, slug_of, today):
 
     out = []
     for o in opps:
+        if o["reason"].startswith("also cover"):
+            continue
         queries = [q.lower() for q in (o.get("queries") or reason_queries(o))]
         already = queries and set(queries) <= covered.get(o["file"], set())
         if o["file"] not in blocked and not already:
             out.append((o["file"], o["reason"], queries))
+    seen = {f for f, _, _ in out}
+    for f in crawled:
+        if f not in blocked and f not in seen and slug_of.get(f) not in NEVER_REFRESH:
+            out.append((f, CRAWLED_REASON, []))
+            seen.add(f)
     thin = []
     for w in thin_warnings:
         m = re.match(r"(content/\S+\.html): (\d+) words, below", w)
@@ -257,11 +319,14 @@ def last_findings(log, path):
     return None
 
 
-def step_refresh(log):
+def step_refresh(log, state=None):
     opps = jload("data/opportunities.json", {"refresh": []})["refresh"]
     gate = json.loads(sh(sys.executable, "seo/check.py", "--json", check=False))
-    slug_of = {p["file"]: p["slug"] for p in jload("build-manifest.json", {"pages": []})["pages"]}
-    todo = refresh_candidates(log, opps, gate["warnings"], slug_of, datetime.date.today())
+    manifest = jload("build-manifest.json", {"pages": []})["pages"]
+    slug_of = {p["file"]: p["slug"] for p in manifest}
+    by_path = {("/" + p["slug"] + "/" if p["slug"] else "/"): p["file"] for p in manifest if p["file"].startswith("content/")}
+    crawled = [by_path[u] for u in (state or {}).get("crawled_not_indexed", []) if u in by_path]
+    todo = refresh_candidates(log, opps, gate["warnings"], slug_of, datetime.date.today(), crawled)
     for path, reason, queries in todo[:REFRESH_PER_RUN]:
         original = open(os.path.join(ROOT, path), encoding="utf-8").read()
         print(f"refresh: {path} ({reason[:80]})")
@@ -284,28 +349,45 @@ def step_refresh(log):
         log.append(entry)
 
 
-def needs_attention(keywords, gate_warnings):
+def needs_attention(keywords, gate_warnings, todo=None):
     """What the autopilot cannot fix itself, for the weekly report."""
     lines = []
     planned = sum(1 for k in keywords if k["status"] == "planned")
-    if planned < MIN_QUEUE:
+    if planned < MIN_QUEUE and (todo is None or todo["new"]):
         lines.append(f"Only {planned} planned topics are left (about {planned // max(NEW_PER_RUN, 1)} days of new pages). "
                      "Discovery runs every few days, not only on Mondays, until the queue is refilled.")
     stale = [w.split("data: ", 1)[1] for w in gate_warnings if w.startswith("data:") and "last verified" in w]
     if stale:
-        lines.append("Casino facts past the 60-day check, printed as 'not verified this month' on the site: "
+        lines.append("Facts the automated check has not yet confirmed on the casino's own site (it retries weekly; "
+                     "their offers print 'not verified this month' until it does): "
                      + "; ".join(s.split(" facts last verified ")[0] + " (" + s.split(" facts last verified ")[1].split(";")[0] + ")" for s in stale))
     untested = [w.split("data: ", 1)[1].split(" has no test_log")[0] for w in gate_warnings if "has no test_log" in w]
     if untested:
-        lines.append("No real deposit/withdrawal test is recorded for: " + ", ".join(untested)
-                     + ". Reviews cannot claim hands-on testing until `test_log` has entries.")
+        lines.append("Only a person can do this one: no real deposit/withdrawal test is recorded for "
+                     + ", ".join(untested) + ". Until `test_log` has entries the site says its figures come from "
+                     "each casino's published pages, which is true, and no page claims hands-on testing.")
     claims = sorted({w.split(":", 1)[0] for w in gate_warnings if "hands-on claim" in w})
     if claims:
         lines.append("Pages that claim hands-on testing with nothing in the data behind it: " + ", ".join(claims))
     return lines
 
 
-def weekly_report(log):
+def run_health():
+    """One line on the last week of scheduled runs, so a string of red runs cannot go unseen."""
+    try:
+        runs = json.loads(sh("gh", "run", "list", "--workflow", "autopilot.yml", "--limit", "8",
+                             "--json", "conclusion,createdAt"))
+    except Exception:  # noqa: BLE001
+        return None
+    done = [r for r in runs if r.get("conclusion")]
+    bad = [r["createdAt"][:10] for r in done if r["conclusion"] != "success"]
+    if not done:
+        return None
+    return ("All %d recent runs succeeded." % len(done)) if not bad else (
+        "%d of the last %d runs failed (%s)." % (len(bad), len(done), ", ".join(sorted(bad))))
+
+
+def report_body(log, todo=None, health=None):
     import metrics
     since = (datetime.date.today() - datetime.timedelta(days=7)).isoformat()
     week = [e for e in log if e["date"] >= since]
@@ -313,32 +395,73 @@ def weekly_report(log):
     planned = sum(1 for k in kw if k["status"] == "planned")
     gate = json.loads(sh(sys.executable, "seo/check.py", "--json", check=False))
     lines = metrics.report_lines(jload(metrics.HISTORY, []))
-    attention = needs_attention(kw, gate["warnings"])
+    lines += ["", "## What the autopilot is doing", ""]
+    if todo:
+        lines.append("- " + todo["why"])
+    lines.append("- Rewrites follow evidence only: Search Console rankings on page 2-3, pages Google crawled and "
+                 "declined, and thin pages.")
+    if health:
+        lines.append("- Run health: " + health)
+    attention = needs_attention(kw, gate["warnings"], todo)
     if attention:
-        lines += ["", "## Needs a person", ""] + [f"- {a}" for a in attention]
+        lines += ["", "## Not fixed automatically", ""] + [f"- {a}" for a in attention]
     lines += ["", f"## Autopilot activity {since} to {TODAY}", "",
               f"- Published: {sum(1 for e in week if e['outcome'] == 'published')}",
               f"- Failed review and held back for another try: {sum(1 for e in week if e['outcome'] == 'held back' or str(e['outcome']).startswith('PR'))}",
               f"- Skipped or discarded: {sum(1 for e in week if e['outcome'] in ('skipped', 'discarded'))}",
+              f"- Crashed or taken back out: {sum(1 for e in week if e['outcome'] in ('error', 'reverted'))}",
               f"- Keywords still planned: {planned}", "", "| Date | Action | Page | Outcome | Score | Drafts |", "| --- | --- | --- | --- | --- | --- |"]
-    lines += [f"| {e['date']} | {e['action']} | {e.get('q') or e['file']} | {e['outcome']} | {e.get('score') or '-'} | {e.get('attempts') or '-'} |" for e in week]
+    lines += [f"| {e['date']} | {e['action']} | {e.get('q') or e.get('casino') or e['file']} | {e['outcome']} | {e.get('score') or '-'} | {e.get('attempts') or '-'} |" for e in week]
+    facts = [e for e in week if e["action"] == "factcheck" and e.get("changed")]
+    if facts:
+        lines += ["", "Facts corrected from the casinos' own pages:", ""]
+        for e in facts:
+            for c in e["changed"]:
+                lines.append(f"- **{e['casino']}** {c['field']} ({e['date']}): \"{c['quote'][:160]}\" - {c['source']}")
     failed = [e for e in week if e.get("findings")]
     if failed:
-        lines += ["", "Why pages were held back:", ""]
+        lines += ["", "Why items were held back or failed:", ""]
         for e in failed:
-            lines.append(f"- **{e.get('q') or e['file']}** ({e['date']}): " + " / ".join(f[:200] for f in e["findings"][:3]))
-    if USE_GIT:
-        with open(os.path.join(ROOT, ".report.md"), "w", encoding="utf-8") as f:
-            f.write("\n".join(lines))
-        sh("gh", "issue", "create", "--title", f"SEO autopilot weekly report {TODAY}", "--body-file", ".report.md")
+            lines.append(f"- **{e.get('q') or e.get('casino') or e['file']}** ({e['date']}): " + " / ".join(f[:200] for f in e["findings"][:3]))
+    return "\n".join(lines)
+
+
+def publish_report(body):
+    """Keep exactly one open report issue: today's is updated in place, older ones are closed.
+
+    Each run used to open a new issue. Nine piled up unread, four of them from the same Monday.
+    """
+    title = f"{REPORT_TITLE} {TODAY}"
+    with open(os.path.join(ROOT, ".report.md"), "w", encoding="utf-8") as f:
+        f.write(body)
+    try:
+        issues = json.loads(sh("gh", "issue", "list", "--state", "open", "--limit", "100", "--json", "number,title") or "[]")
+        reports = [i for i in issues if i["title"].startswith(REPORT_TITLE)]
+        same = [i for i in reports if i["title"] == title]
+        if same:
+            sh("gh", "issue", "edit", str(same[0]["number"]), "--body-file", ".report.md")
+        else:
+            sh("gh", "issue", "create", "--title", title, "--body-file", ".report.md")
+        for i in reports:
+            if i["title"] != title or i in same[1:]:
+                sh("gh", "issue", "close", str(i["number"]), "--comment", f"Superseded by the report of {TODAY}.", check=False)
+    finally:
         os.remove(os.path.join(ROOT, ".report.md"))
+
+
+def weekly_report(log, todo=None):
+    body = report_body(log, todo, run_health() if USE_GIT else None)
+    if USE_GIT:
+        publish_report(body)
     else:
-        print("\n".join(lines))
+        print(body)
 
 
-def discovery_due(args, monday):
+def discovery_due(args, monday, todo=None):
     if args.discover or monday:
         return True
+    if todo is not None and not todo["new"]:
+        return False  # nothing is being written, so an empty queue is not a problem yet
     planned = sum(1 for k in jload("data/keywords.json", {"keywords": []})["keywords"] if k["status"] == "planned")
     last = jload("data/opportunities.json", {}).get("updated", "2000-01-01")
     gap = (datetime.date.today() - datetime.date.fromisoformat(last)).days
@@ -364,6 +487,111 @@ def measure(force=False):
           + (f"; notes: {'; '.join(snap['notes'])}" if snap.get("notes") else ""))
 
 
+def step_factcheck(log):
+    """Re-check the stalest competitor's facts on its own site; keep the change only if the site still builds."""
+    import factcheck
+    # An API failure is not an attempt: the casino is tried again on the next run.
+    attempts = {e["casino"]: e["date"] for e in log if e["action"] == "factcheck" and e["outcome"] != "llm error"}
+    outcomes = factcheck.run(attempts=attempts)
+    if not outcomes:
+        return
+    broken = None
+    try:
+        build()
+    except RuntimeError as e:
+        broken = str(e)[:300]
+        if USE_GIT:
+            sh("git", "checkout", "--", factcheck.DATA)
+            build()
+    for o in outcomes:
+        notes = (["could not confirm on the casino's own site: " + ", ".join(o["unresolved"])] if o["unresolved"] else []) + o["rejected"]
+        if o.get("failed"):
+            notes = [o["summary"]]
+        outcome = "reverted" if broken else "llm error" if o.get("failed") else ("verified" if o["verified"] else "unconfirmed")
+        log.append({"date": TODAY, "action": "factcheck", "casino": o["casino"], "file": factcheck.DATA, "outcome": outcome,
+                    "changed": [] if broken else o["changed"],
+                    **({"findings": ([f"the corrected data broke the build: {broken}"] if broken else notes)[:6]} if broken or notes else {})})
+    if USE_GIT and not broken and sh("git", "status", "--porcelain", "--", factcheck.DATA, check=False):
+        names = ", ".join(o["casino"] for o in outcomes)
+        sh("git", "add", factcheck.DATA)
+        sh("git", "commit", "-m", f"autopilot facts: re-checked {names} against the casino's own pages")
+
+
+def guarded(name, fn, log):
+    """Run one step. A crash is logged and cleaned up; it never costs the rest of the run."""
+    try:
+        fn()
+        return True
+    except Exception as e:  # noqa: BLE001 - any step may fail; the run must still record and push
+        print(f"::warning::autopilot step '{name}' crashed: {type(e).__name__}: {str(e)[:300]}")
+        if USE_GIT:
+            sh("git", "checkout", "main", check=False)
+            sh("git", "checkout", "--", "content", check=False)
+            sh("git", "clean", "-fdq", "content", check=False)
+        log.append({"date": TODAY, "action": name, "file": "-", "outcome": "error",
+                    "findings": [f"{type(e).__name__}: {e}"[:400]]})
+        return False
+
+
+DATA_FILES = ("data/keywords.json", "data/autopilot-log.json", "data/opportunities.json",
+              "data/seen-queries.json", "data/metrics.json")
+
+
+def gate_errors():
+    r = subprocess.run([sys.executable, "seo/check.py", "--json"], cwd=ROOT, capture_output=True, text=True)
+    try:
+        return json.loads(r.stdout)["errors"]
+    except (ValueError, KeyError):
+        return [f"quality gate did not run: {(r.stderr or r.stdout).strip()[-300:]}"]
+
+
+def recover(log, start, errors):
+    """The site fails its gate after today's work: take today's pages and fact changes back out.
+
+    Plans, measurements and the log survive. Each page that was published today goes back to
+    'planned' with a failure and the gate's errors as feedback, so it is redrafted, not repeated.
+    Returns the errors that remain afterwards (problems that were already on main), or [].
+    """
+    print("::warning::final quality gate failed; today's changes are taken back out: " + " | ".join(errors[:5])[:600])
+    kept = {}
+    for path in DATA_FILES:
+        full = os.path.join(ROOT, path)
+        if os.path.exists(full):
+            kept[path] = open(full, encoding="utf-8").read()
+    if USE_GIT:
+        sh("git", "reset", "--hard", start)
+    for path, text in kept.items():
+        if path != "data/autopilot-log.json":
+            with open(os.path.join(ROOT, path), "w", encoding="utf-8") as f:
+                f.write(text)
+    keywords = jload("data/keywords.json", {"keywords": []})
+    feedback = "\n".join("- " + e for e in errors[:6])
+    for e in log:
+        if e["date"] != TODAY or e["outcome"] not in ("published", "verified", "unconfirmed"):
+            continue
+        if e["action"] == "new":
+            for row in keywords["keywords"]:
+                if row["q"] == e.get("q"):
+                    row["status"], row["fails"], row["feedback"] = "planned", row.get("fails", 0) + 1, feedback
+                    if row["fails"] >= MAX_TOPIC_FAILS:
+                        row["status"], row["note"] = "skip", f"autopilot {TODAY}: broke the site's quality gate twice"
+        e["outcome"] = "reverted"
+        e["findings"] = [x[:400] for x in errors[:6]]
+        e.pop("changed", None)
+    jsave("data/keywords.json", keywords)
+    build()
+    return gate_errors()
+
+
+def push():
+    """Push main; if it moved while the run was working, replay on top of it once."""
+    try:
+        sh("git", "push", "origin", "main")
+    except RuntimeError:
+        sh("git", "pull", "--rebase", "origin", "main")
+        sh("git", "push", "origin", "main")
+
+
 def main():
     global USE_GIT
     ap = argparse.ArgumentParser()
@@ -377,40 +605,44 @@ def main():
     if not os.environ.get("ANTHROPIC_API_KEY"):
         print("::warning::ANTHROPIC_API_KEY secret is not set; autopilot skipped")
         return
+    import metrics
     monday = datetime.date.today().weekday() == 0
     log = jload("data/autopilot-log.json", [])
+    start = sh("git", "rev-parse", "HEAD") if USE_GIT else None
     build()
 
-    if discovery_due(args, monday):
+    # Measure first, so today's decisions use this week's indexing figures, not last week's.
+    guarded("measure", lambda: measure(force=monday), log)
+    state = site_state(jload(metrics.HISTORY, []))
+    todo = plan(state)
+    print("plan: " + todo["why"])
+
+    if discovery_due(args, monday, todo):
         import discover
-        sys.argv = ["discover.py"]
-        try:
-            discover.main()
-        except Exception as e:  # noqa: BLE001 - a failed discovery must not stop writing
-            print(f"discover failed: {type(e).__name__}: {e}")
+        guarded("discover", lambda: discover.main([], new_topics=bool(todo["new"])), log)
         build()
-    step_new(log)
+    guarded("new", lambda: step_new(log, todo), log)
     build()
-    step_refresh(log)
-    jsave("data/autopilot-log.json", log)
-    measure(force=monday)
+    guarded("refresh", lambda: step_refresh(log, state), log)
+    guarded("factcheck", lambda: step_factcheck(log), log)
 
     build()
-    gate = subprocess.run([sys.executable, "seo/check.py"], cwd=ROOT)
-    if gate.returncode != 0:
-        raise SystemExit("final quality gate failed; nothing pushed")
+    errors = gate_errors()
+    remaining = recover(log, start, errors) if errors else []
+    jsave("data/autopilot-log.json", log)
     if USE_GIT:
-        sh("git", "add", "data/keywords.json", "data/autopilot-log.json")
-        for extra in ("data/opportunities.json", "data/seen-queries.json", "data/metrics.json"):
-            if os.path.exists(os.path.join(ROOT, extra)):
-                sh("git", "add", extra)
+        for path in DATA_FILES:
+            if os.path.exists(os.path.join(ROOT, path)):
+                sh("git", "add", path)
         if sh("git", "status", "--porcelain", "--", "data", check=False):
             sh("git", "commit", "-m", f"autopilot: keyword plan and log {TODAY}")
-        sh("git", "push", "origin", "main")
-        if any(e["date"] == TODAY and e["outcome"] == "published" for e in log):
+        push()
+        if any(e["date"] == TODAY and e["outcome"] in ("published", "verified", "unconfirmed") for e in log):
             sh("gh", "workflow", "run", "pages.yml", "--ref", "main")
     if monday:
-        weekly_report(log)
+        guarded("report", lambda: weekly_report(log, todo), [])
+    if remaining:
+        raise SystemExit("the site fails its quality gate with problems that were already on main: " + " | ".join(remaining[:5]))
 
 
 if __name__ == "__main__":

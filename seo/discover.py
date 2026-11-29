@@ -172,6 +172,19 @@ TRIAGE_SCHEMA = {
 }
 
 
+def topic_key(slug, lang="en"):
+    """One identity per topic, so the same page is not planned twice under two spellings.
+
+    The queue held /compare/usdc-vs-usdt/ and /compare/usdt-vs-usdc/, /guides/crypto-slots/ and
+    /crypto-slots/, /pt/guides/como-funciona-o-crash/ and /pt/guias/como-funciona-o-crash/.
+    The folder and the word order do not make a different page; the words of the last segment do.
+    """
+    parts = [p for p in slug.strip("/").split("/") if p]
+    if parts and parts[0] in ("ru", "pt", "es", "tr"):
+        lang, parts = parts[0], parts[1:]
+    return lang, frozenset(w for w in re.split(r"[^\w]+", parts[-1].lower()) if w) if parts else frozenset()
+
+
 def seen_key(c):
     return f"{c['q'].lower()}|{c['lang']}"
 
@@ -211,6 +224,7 @@ def triage(candidates, keywords, pages, seen=None, today=None):
     imp = {c["q"].lower(): c.get("impressions", 0) for c in fresh}
     new_rows, merges = [], []
     have_slugs = {k["slug"] for k in keywords["keywords"]} | {s for _, s, _ in pages}
+    have_topics = {topic_key(s) for s in have_slugs}
     for p in result["pages"]:
         total = imp.get(p["q"].lower(), 0) + sum(imp.get(r.lower(), 0) for r in p["related"])
         if p["intent"] in ("general_crypto", "other"):
@@ -219,7 +233,8 @@ def triage(candidates, keywords, pages, seen=None, today=None):
             merges.append({"slug": p["merge_into"].strip("/"), "queries": [p["q"]] + p["related"], "impressions": total})
         elif p["intent"] == "general_crypto":
             continue  # no gambling angle: not worth a page on this site
-        elif p["slug"].strip("/") not in have_slugs:
+        elif p["slug"].strip("/") not in have_slugs and topic_key(p["slug"], p["lang"]) not in have_topics:
+            have_topics.add(topic_key(p["slug"], p["lang"]))
             new_rows.append({"q": p["q"], "lang": p["lang"], "tier": p["tier"], "slug": p["slug"].strip("/"),
                              "status": "planned", "priority": 40, "impressions": total, "related": p["related"],
                              "intent": p["intent"],
@@ -227,10 +242,11 @@ def triage(candidates, keywords, pages, seen=None, today=None):
     return new_rows, merges
 
 
-def main():
+def main(argv=None, new_topics=True):
+    """new_topics=False refreshes only the Search Console targets: no Bing calls, no triage."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     from draft import existing_pages
     keywords = load_json("data/keywords.json")
@@ -238,8 +254,8 @@ def main():
     manifest = load_json("build-manifest.json")
 
     gsc = gsc_rows()
-    candidates = from_bing() + [{"q": r["q"], "lang": "en", "impressions": r["impressions"], "source": "gsc"}
-                                for r in gsc if r["position"] > 10]
+    candidates = (from_bing() + [{"q": r["q"], "lang": "en", "impressions": r["impressions"], "source": "gsc"}
+                                 for r in gsc if r["position"] > 10]) if new_topics else []
     seen = load_json(SEEN) if os.path.exists(os.path.join(ROOT, SEEN)) else {}
     new_rows, merges = [], []
     for _ in range(TRIAGE_BATCHES if candidates else 0):
@@ -254,23 +270,10 @@ def main():
         if not rows and not more:
             break
 
-    by_file = {p["slug"]: p["file"] for p in manifest["pages"] if p["file"].startswith("content/")}
+    # Refresh targets come from real rankings only. Queries Claude merged into an existing page
+    # used to be added here as "also cover these searches" and drove a rewrite a day by keyword
+    # volume; they now only keep those queries from being triaged again (seen-queries.json).
     opportunities = {"updated": datetime.date.today().isoformat(), "refresh": refresh_targets(gsc, manifest)}
-    for m in merges:
-        queries = intent.worth_covering(m["queries"])  # drop logins, official-site and bare-crypto searches
-        if m["slug"] in by_file and queries:
-            opportunities["refresh"].append({"file": by_file[m["slug"]], "impressions": m["impressions"],
-                                             "queries": queries[:10],
-                                             "reason": "also cover these searches: " + "; ".join(queries[:10])})
-    # Search Console targets (real rankings) first, then merges by intent-weighted volume, dropping
-    # groups that are mostly non-gambling searches however big their volume.
-    gsc_targets = [o for o in opportunities["refresh"] if not o["reason"].startswith("also cover")]
-    merged = [o for o in opportunities["refresh"] if o["reason"].startswith("also cover")]
-    def worth(o):
-        qs = o["reason"].split(": ", 1)[1].split("; ")
-        return intent.queries_score(qs, o["impressions"])
-    merged = sorted((o for o in merged if worth(o) >= 0.5 * o["impressions"]), key=lambda o: -worth(o))
-    opportunities["refresh"] = gsc_targets + merged
     print(f"discover: {len(new_rows)} new page ideas, {len(opportunities['refresh'])} refresh targets")
     for r in new_rows[:10]:
         print(f"  + {r['q']} [{r['lang']}] -> /{r['slug']}/ ({r['impressions']} impr.)")

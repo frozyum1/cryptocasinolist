@@ -73,15 +73,27 @@ def page_list(pages):
     return "\n".join(f"/{s}/ - {t}" if s else f"/ - {t}" for _, s, t in pages)
 
 
-def pick(keywords, pages, slug=None):
+def pick(keywords, pages, slug=None, head=True, cap=None):
+    """The next topic to write.
+
+    head=False leaves head terms for later and cap bounds the volume counted per topic: a site
+    Google has barely indexed cannot rank for "casino slots", so the biggest number must not
+    win the queue. With a cap, 500 and 7,000 monthly searches rank the same and intent decides.
+    """
     have = {s for _, s, _ in pages}
     rows = keywords["keywords"]
     if slug:
         return next((k for k in rows if k["slug"] == slug), None)
+
+    def worth(k):
+        capped = dict(k, impressions=min(k.get("impressions") or 0, cap)) if cap else k
+        return intent.score(capped)
+
     # Rank by casino-intent-weighted volume, not raw volume (see seo/intent.py).
     # A topic that already failed review waits behind every untried one.
-    todo = sorted((k for k in rows if k["status"] == "planned" and k["slug"] not in have),
-                  key=lambda k: (k.get("fails", 0), -intent.score(k), k["priority"]))
+    todo = sorted((k for k in rows if k["status"] == "planned" and k["slug"] not in have
+                   and (head or k.get("tier") != "head")),
+                  key=lambda k: (k.get("fails", 0), -worth(k), k["priority"]))
     return todo[0] if todo else None
 
 
