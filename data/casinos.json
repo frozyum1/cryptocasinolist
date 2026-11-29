@@ -97,7 +97,7 @@
       "provably_fair": true,
       "slots": "3,000+",
       "sportsbook": true,
-      "prediction_markets": false,
+      "prediction_markets": true,
       "kyc": "level",
       "kyc_note": {
         "en": "Level-based; commonly required to withdraw",
@@ -124,8 +124,10 @@
         "verified_at": "2026-11-16",
         "verified_source": "https://help.stake.com/en/articles/4942138-what-are-the-promotions-and-bonuses-that-stake-offers"
       },
-      "verified_at": "2026-09-05",
-      "test_log": []
+      "verified_at": "2026-11-29",
+      "test_log": [],
+      "verified_by": "automated check of the casino's own pages",
+      "unconfirmed": []
     },
     {
       "id": "bc-game",
