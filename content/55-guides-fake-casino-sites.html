@@ -2,8 +2,8 @@
 slug: guides/fake-casino-sites
 cluster: guides
 type: article
-title: Fake Stake Sites and Clone Casinos: How to Spot Them
-description: How fake Stake sites and clone crypto casinos work, the domain tricks they use, and a checklist to confirm you are on the real site before you deposit.
+title: Fake Stake Sites and Clone Casinos: Check the Domain
+description: Fake Stake sites, clone casinos and name variants like stake.eu or "stake luck": the domain tricks, what we can verify, and a checklist before you deposit.
 ---
 <div class="eyebrow">Safety · Guide</div>
 <h1>Fake Stake sites and clone casinos</h1>
@@ -24,6 +24,16 @@ description: How fake Stake sites and clone crypto casinos work, the domain tric
   <li><strong>Unrelated sites using a known name.</strong> Some large brands run country-specific or social-casino products under similar names, and some operators simply borrow a familiar word. Different product, different operator, different terms — check which company is actually behind the page you are on.</li>
 </ul>
 
+<h2>Name variants: stake.eu, "stake luck" and other spellings</h2>
+<p>People search for these strings every day, so here is the honest answer. Our data file records exactly one address for Stake: {{FACT:stake.url}}. That entry was last verified on {{FACT:stake.verified_at}}, and its licence is listed as {{FACT:stake.licence}}. Any other string carrying the name — a different extension such as .eu, a two-word form like "stake luck", a mirror with a suffix bolted on — is not covered by our data, and we will not guess.</p>
+<p>A domain like that can be one of three very different things, and they are not distinguishable by eye:</p>
+<ul>
+  <li><strong>A mirror or regional domain run by the same operator.</strong> Some operators publish alternative addresses when a main domain is blocked in a country. If so, the operator's own verified channels will list that address. If you cannot find it listed there, you have not confirmed anything.</li>
+  <li><strong>A separate product with a similar name.</strong> A familiar word can belong to a different company, a different licence and different terms. Our page on <a href="/compare/stake-us-vs-stake/">Stake US and Stake.com</a> works through exactly that distinction and what we can and cannot verify about it.</li>
+  <li><strong>A clone or phishing page.</strong> Same logo, same colours, a deposit address that belongs to someone else.</li>
+</ul>
+<p>So the practical rule for any name variant: do not treat a balance, bonus or VIP level on one domain as existing on another, do not log in with your main password to "see if it is the same site", and do not send a deposit to settle the question. Ask the operator through a channel you reached from a saved bookmark, and wait for an answer. Our <a href="/reviews/stake/">Stake review</a> prints the address we hold from the data file, but it is one source, not proof on its own — this site is run by Lumenbet's team, so cross-check it elsewhere.</p>
+
 <h2>Red flags and what they usually mean</h2>
 <div class="tbl">
 <table>
@@ -41,7 +51,7 @@ description: How fake Stake sites and clone crypto casinos work, the domain tric
 <ol>
   <li><strong>Type the address yourself, once, then bookmark it.</strong> Use that bookmark forever. This single habit defeats most clone attacks.</li>
   <li><strong>Read the domain right to left.</strong> Find the registered domain and the TLD first; ignore everything before it.</li>
-  <li><strong>Cross-check the address in two independent places</strong> — for example the casino's own verified social accounts and a saved bookmark. Stake's official address is {{FACT:stake.url}}; anything else using the name, such as a lookalike spelling or an extra word in the domain, is not Stake. (Our <a href="/reviews/stake/">Stake review</a> and <a href="/lumenbet/">Lumenbet basics page</a> list addresses too, but this site is run by Lumenbet's team, so do not treat it as your only check.)</li>
+  <li><strong>Cross-check the address in two independent places</strong> — for example the casino's own verified social accounts and a saved bookmark. Anything using a familiar name with a lookalike spelling or an extra word in the domain is a different address until the operator says otherwise.</li>
   <li><strong>Use a password manager.</strong> It will refuse to autofill on a lookalike domain, which is a free phishing detector.</li>
   <li><strong>Send a small first deposit and withdraw it</strong> before you fund an account properly. A withdrawal that completes is the most useful signal you can get.</li>
   <li><strong>Never sign a wallet approval you did not initiate.</strong> If a "bonus claim" asks for a token allowance, close the tab.</li>
@@ -49,21 +59,22 @@ description: How fake Stake sites and clone crypto casinos work, the domain tric
 </ol>
 
 <h2>Verifying fairness is a real test, not a logo</h2>
-<p>A "provably fair" badge is an image. The mechanism behind it is not: the casino commits to a server seed by publishing its SHA-256 hash before you bet, you supply or change a client seed, and after the round the server seed is revealed so you can hash it, confirm it matches the commitment, and recompute the outcome. A match proves the seed was fixed before you bet; if the revealed seed does not hash to the published commitment, the commitment was broken and the result could have been changed after your bet. A clone that copied a design will rarely implement that chain correctly. Our list of <a href="/provably-fair-casinos/">provably fair crypto casinos</a> explains which game types support it.</p>
+<p>A "provably fair" badge is an image. The mechanism behind it is not: the casino commits to a server seed by publishing its SHA-256 hash before you bet, you supply or change a client seed, and after the round the server seed is revealed so you can hash it, confirm it matches the commitment, and recompute the outcome. A match proves the seed was fixed before you bet; if the revealed seed does not hash to the published commitment, the commitment was broken and the result could have been changed after your bet. A clone that copied a design will rarely implement that chain correctly, because it has to fake every step and the hash either matches or it does not.</p>
 
 <h2>The right address is not the same as a good operator</h2>
 <p>Confirming you are on the right domain tells you nothing about how the operator behaves once your money is there. Those are two separate risks. The second one comes down to the operator's track record, its published terms and the proofs you can verify yourself, and it is worth reading those before your first deposit rather than after a payout stalls. Keep both questions in mind: <em>is this the real site?</em> and <em>what happens if this real site treats me badly?</em></p>
 
 <h2>Where this site stands</h2>
-<p>Disclosure before anything else: cryptocasinolist.io is run by the team behind Lumenbet, so the Lumenbet entry below is our own product and our link to it is a referral link. Judge it against the others accordingly, and note the weak points in plain language: Lumenbet launched recently, so it has little public track record; there is no sportsbook; and every withdrawal is approved by a person rather than released automatically. The facts, straight from our data file:</p>
+<p>Disclosure before anything else: cryptocasinolist.io is run by the team behind Lumenbet, so the Lumenbet entry below is our own product and our link to it is a referral link. Judge it against the others accordingly, and note the weak points in plain language: Lumenbet launched recently, so it has little public track record; there is no sportsbook; every withdrawal is approved by a person rather than released automatically; and withdrawals are paused while welcome-bonus wagering is still running. The facts, straight from our data file and date-stamped {{FACT:lumenbet.verified_at}}:</p>
 <ul>
   <li>Launched: {{FACT:lumenbet.launched}}</li>
   <li>Sportsbook: {{FACT:lumenbet.sportsbook}}</li>
   <li>Withdrawals: {{FACT:lumenbet.withdrawal}}</li>
   <li>KYC: {{FACT:lumenbet.kyc_note}}</li>
-  <li>Welcome bonus: {{FACT:lumenbet.bonus.summary}}</li>
+  <li>Welcome bonus: {{FACT:lumenbet.bonus.summary}}, limited to a set number of players</li>
+  <li>Withdrawals during the bonus: {{FACT:lumenbet.bonus.withdrawal_lock}}</li>
 </ul>
-<p>Official Lumenbet addresses are listed on <a href="/lumenbet/">our Lumenbet page</a>, which is the one place to check if a link claiming to be Lumenbet looks unfamiliar. If you want to compare other options, the comparison below and our <a href="/stake-alternatives/">Stake alternatives</a> page cover the main options.</p>
+<p>Official Lumenbet addresses are listed on <a href="/lumenbet/">our Lumenbet page</a>, which is the one place to check if a link claiming to be Lumenbet looks unfamiliar. The comparison below covers the other casinos in our data if you want to weigh them up.</p>
 
 {{TABLE:alternatives}}
 
@@ -75,11 +86,11 @@ description: How fake Stake sites and clone crypto casinos work, the domain tric
 
 <h2>FAQ</h2>
 <div class="faq">
-  <details><summary>How do I find the real address of a crypto casino?</summary><p>Use a source you did not arrive at by clicking: a bookmark you saved earlier, the casino's verified social profile, or a reference page that publishes the address. Then type or paste it rather than following a search ad. Once you are in, bookmark the page from the browser's address bar.</p></details>
+  <details><summary>How do I find the real address — and is stake.eu or "stake luck com" it?</summary><p>Use a source you did not arrive at by clicking: a bookmark you saved earlier, the casino's verified social profile, or a reference page that publishes the address. Our data holds one address for Stake, {{FACT:stake.url}}, last verified on {{FACT:stake.verified_at}}. We cannot verify any other spelling or extension from our data, so treat variants as unconfirmed until the operator itself lists them, and bookmark the page once you are in.</p></details>
   <details><summary>Does a padlock in the address bar mean a site is safe?</summary><p>No. The padlock only means the connection is encrypted. Certificates are free and automated, so clones have them too. The domain name itself is the thing to check.</p></details>
   <details><summary>Is every casino that looks like Stake a fake?</summary><p>No. Crash, dice and mines interfaces converge because the games are simple, and many operators run similar layouts legitimately. A clone is defined by the deception — a near-identical domain or a claim to be a brand it is not — rather than by a familiar UI.</p></details>
   <details><summary>Can I get my crypto back after sending it to a fake site?</summary><p>Usually not. Blockchain transfers cannot be reversed by you or by an exchange. Save the transaction hash and the domain and report both, but treat the money as gone and be wary of paid "recovery" offers.</p></details>
-  <details><summary>What should I check first on a casino I have never used?</summary><p>Terms, licence status, KYC policy and withdrawal process — before depositing, not after. Our <a href="/no-kyc-casinos/">no-KYC comparison</a> explains how verification policies differ, and <a href="/about/">how we rate</a> sets out what our data does and does not cover.</p></details>
+  <details><summary>What should I check first on a casino I have never used?</summary><p>Terms, licence status, KYC policy and withdrawal process — before depositing, not after. Our <a href="/no-kyc-casinos/">no-KYC comparison</a> explains how verification policies differ across the casinos in our data.</p></details>
 </div>
 
 {{RELATED}}
