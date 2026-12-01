@@ -210,21 +210,21 @@
       "usdt_trc20": true,
       "originals": null,
       "provably_fair": true,
-      "slots": "3,000+",
+      "slots": "15,000+",
       "sportsbook": true,
       "prediction_markets": false,
-      "kyc": "often",
+      "kyc": "required",
       "kyc_note": {
-        "en": "Often required for withdrawals",
-        "ru": "Часто требуется для вывода",
-        "pt": "Frequentemente exigido para saques",
-        "es": "A menudo requerido para retirar"
+        "en": "ID check required before first withdrawal",
+        "ru": "Проверка документа требуется до первого вывода",
+        "pt": "Documento de identidade exigido antes do primeiro saque",
+        "es": "Documento de identidad exigido antes del primer retiro"
       },
       "withdrawal": {
-        "en": "Usually minutes",
-        "ru": "Обычно минуты",
-        "pt": "Geralmente minutos",
-        "es": "Normalmente minutos"
+        "en": "Usually under a minute",
+        "ru": "Обычно менее минуты",
+        "pt": "Geralmente menos de um minuto",
+        "es": "Normalmente menos de un minuto"
       },
       "withdrawal_rank": 2,
       "bonus": {
@@ -236,11 +236,13 @@
           "pt": "Recompensas por nível e corrida semanal de $100.000",
           "es": "Recompensas por nivel y carrera semanal de $100.000"
         },
-        "verified_at": "2026-11-16",
+        "verified_at": "2026-12-01",
         "verified_source": "https://shuffle.com/promotions"
       },
-      "verified_at": "2026-09-05",
-      "test_log": []
+      "verified_at": "2026-12-01",
+      "test_log": [],
+      "verified_by": "automated check of the casino's own pages",
+      "unconfirmed": []
     },
     {
       "id": "roobet",
