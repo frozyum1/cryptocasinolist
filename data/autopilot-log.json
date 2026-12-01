@@ -581,5 +581,34 @@
     "findings": [
       "could not confirm on the casino's own site: bonus_summary, coins, prediction_markets, usdt_trc20, withdrawal"
     ]
+  },
+  {
+    "date": "2026-12-01",
+    "action": "factcheck",
+    "casino": "shuffle",
+    "file": "data/casinos.json",
+    "outcome": "verified",
+    "changed": [
+      {
+        "field": "kyc_note",
+        "source": "https://shuffle.com/info/terms",
+        "quote": "we may require a check against a valid government issued identity document, such as a passport, national identity card or driver licence, on your reaching a threshold we set from time to time and in any event before your first withdrawal."
+      },
+      {
+        "field": "withdrawal",
+        "source": "https://shuffle.com",
+        "quote": "Extremely fast. 90% of all crypto withdrawals at Shuffle are completed in under one minute"
+      },
+      {
+        "field": "slots",
+        "source": "https://shuffle.com/?r=neok",
+        "quote": "Over 15,000 slot games and exclusive Shuffle Originals with provably fair technology for crypto gamblers"
+      },
+      {
+        "field": "kyc",
+        "source": "https://shuffle.com/info/terms",
+        "quote": "we may require a check against a valid government issued identity document, such as a passport, national identity card or driver licence, on your reaching a threshold we set from time to time and in any event before your first withdrawal."
+      }
+    ]
   }
 ]
