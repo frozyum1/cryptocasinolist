@@ -430,6 +430,23 @@ class FactCheck(unittest.TestCase):
         self.assertEqual(c["verified_at"], "2026-09-05")
         self.assertEqual(len(out["rejected"]), 3)
 
+    def test_a_locked_field_is_not_asked_about_and_not_changed(self):
+        c = dict(self.casino(), prediction_markets=False, locked=["prediction_markets"])
+        out = factcheck.apply(c, {"fields": [item("kyc_note"), item("withdrawal"), item("coins"),
+                                             item("prediction_markets", "changed", value="true")], "summary": ""}, D)
+        self.assertFalse(c["prediction_markets"])
+        self.assertEqual(out["changed"], [])
+        self.assertTrue(out["verified"])
+        seen = {}
+        orig = factcheck.llm.call
+        factcheck.llm.call = lambda system, msgs, **kw: seen.setdefault("prompt", msgs[0]) and {"fields": [], "summary": ""}
+        try:
+            factcheck.ask(c)
+        finally:
+            factcheck.llm.call = orig
+        self.assertNotIn("prediction_markets", seen["prompt"])
+        self.assertIn("kyc_note", seen["prompt"])
+
     def test_a_change_needs_the_right_shape_and_a_quote_that_backs_it(self):
         c = self.casino()
         four = '{"en": "Required for every withdrawal", "ru": "Нужен для вывода", "pt": "Exigido para sacar", "es": "Exigido para retirar"}'

@@ -14,6 +14,7 @@ Rules that keep an automatic check honest:
   - `verified_at` moves to today only when every core fact (KYC, withdrawals, coins) was
     confirmed or corrected. The offer has its own date (`bonus.verified_at`).
   - Lumenbet is skipped: its facts are ours, and its offer is read from the live API at build.
+  - A field listed in a casino's `locked` was set by the owner: it is not asked about or changed.
   - Hands-on tests (`test_log`) can never come from here.
 
   python3 seo/factcheck.py [--casino stake] [--dry-run]
@@ -155,8 +156,11 @@ def quote_backs(field, value, quote):
 def apply(casino, report, today):
     """Apply one casino's report to its data in place. Returns the outcome for the log."""
     confirmed, changed, unresolved, rejected = [], [], [], []
+    locked = set(casino.get("locked") or ())  # set by the owner: never asked about, never changed
     for item in report.get("fields", []):
         field, status = item["field"], item["status"]
+        if field in locked:
+            continue
         if status == "unverifiable":
             unresolved.append(field)
             continue
@@ -201,7 +205,7 @@ def apply(casino, report, today):
 
 def ask(casino):
     host = domain(casino["url"])
-    fields = {f: current(casino, f) for f in FIELDS}
+    fields = {f: current(casino, f) for f in FIELDS if f not in (casino.get("locked") or ())}
     tools = [{"type": "web_search_20260209", "name": "web_search", "max_uses": 8, "allowed_domains": [host]},
              {"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": 10, "allowed_domains": [host]}]
     prompt = (f"Casino: {casino['name']}\nOwn site: {casino['url']} (start there, then its help centre, terms and "
