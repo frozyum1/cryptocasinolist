@@ -610,5 +610,39 @@
         "quote": "we may require a check against a valid government issued identity document, such as a passport, national identity card or driver licence, on your reaching a threshold we set from time to time and in any event before your first withdrawal."
       }
     ]
+  },
+  {
+    "date": "2026-12-02",
+    "action": "factcheck",
+    "casino": "roobet",
+    "file": "data/casinos.json",
+    "outcome": "verified",
+    "changed": [
+      {
+        "field": "kyc_note",
+        "source": "https://roobet.com",
+        "quote": "You might be asked for an identity document during account review or before larger withdrawals; while that limits pure anonymity, it reinforces trust, supports Roobet's reputation, and keeps the operation aligned with its Curacao gaming license and regular audits."
+      },
+      {
+        "field": "withdrawal",
+        "source": "https://help.roobet.com/en/articles/4733940-i-have-not-received-my-withdrawal",
+        "quote": "We send all withdrawals instantly, as soon as they are requested. Unfortunately, we do not have a given time for when your withdrawal will arrive in your wallet, as the transaction must be confirmed by the blockchain."
+      },
+      {
+        "field": "prediction_markets",
+        "source": "https://roobet.com/predictions",
+        "quote": "Explore the Roobet Prediction markets to predict real-world outcomes with dynamic markets. Join Roobet crypto casino and make your predictions using crypto!"
+      },
+      {
+        "field": "slots",
+        "source": "https://roobet.com",
+        "quote": "Roobet's slot offering rivals big-name casinos, with slot games numbering well over 6,500 online slots from dozens of providers."
+      },
+      {
+        "field": "kyc",
+        "source": "https://help.roobet.com/en/articles/14709132-level-2-verification",
+        "quote": "The accepted documents for level 2 verification are a passport, a driving license, or a government-issued identification document."
+      }
+    ]
   }
 ]
