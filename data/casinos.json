@@ -271,21 +271,21 @@
       "usdt_trc20": true,
       "originals": null,
       "provably_fair": true,
-      "slots": "3,000+",
+      "slots": "6,500+",
       "sportsbook": true,
-      "prediction_markets": false,
-      "kyc": "required",
+      "prediction_markets": true,
+      "kyc": "level",
       "kyc_note": {
-        "en": "Required for most withdrawals",
-        "ru": "Требуется для большинства выводов",
-        "pt": "Exigido na maioria dos saques",
-        "es": "Requerido en la mayoría de retiros"
+        "en": "ID may be requested at account review or before larger withdrawals",
+        "ru": "Документ могут запросить при проверке аккаунта или перед крупными выводами",
+        "pt": "Documento pode ser pedido na revisão da conta ou antes de saques maiores",
+        "es": "Pueden pedir documento al revisar la cuenta o antes de retiros grandes"
       },
       "withdrawal": {
-        "en": "Minutes to hours",
-        "ru": "От минут до часов",
-        "pt": "Minutos a horas",
-        "es": "De minutos a horas"
+        "en": "Sent instantly; arrival depends on blockchain confirmation",
+        "ru": "Отправка мгновенная; зачисление зависит от подтверждения блокчейна",
+        "pt": "Envio instantâneo; chegada depende da confirmação na blockchain",
+        "es": "Envío instantáneo; llegada depende de la confirmación en blockchain"
       },
       "withdrawal_rank": 5,
       "bonus": {
@@ -297,11 +297,13 @@
           "pt": "Recompensas tipo cashback; sem bônus de boas-vindas confirmado",
           "es": "Recompensas tipo cashback; sin bono de bienvenida confirmado"
         },
-        "verified_at": null,
-        "verified_source": null
+        "verified_at": "2026-12-02",
+        "verified_source": "https://roobet.com"
       },
-      "verified_at": "2026-09-05",
-      "test_log": []
+      "verified_at": "2026-12-02",
+      "test_log": [],
+      "verified_by": "automated check of the casino's own pages",
+      "unconfirmed": []
     }
   ]
 }
